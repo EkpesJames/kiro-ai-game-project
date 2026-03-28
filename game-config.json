@@ -1,0 +1,28 @@
+{
+  "physics": {
+    "gravity": 800,
+    "jumpVelocity": -300,
+    "terminalVelocity": 900
+  },
+  "pipes": {
+    "wallSpeed": 120,
+    "gapSize": 140,
+    "wallSpacing": 350,
+    "speedIncrement": 15,
+    "maxWallSpeed": 400,
+    "speedMilestone": 5,
+    "poolSize": 10
+  },
+  "ghosty": {
+    "hitboxInset": 8
+  },
+  "timing": {
+    "invincibilityDuration": 600,
+    "screenShakeDuration": 400,
+    "particleLifetime": 300,
+    "scorePopupDuration": 600
+  },
+  "particles": {
+    "poolSize": 50
+  }
+}
