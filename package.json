@@ -1,0 +1,17 @@
+{
+  "name": "kiro-introduction",
+  "version": "1.0.0",
+  "description": "Initial folder containing support resources for the Flappy Kiro game.",
+  "type": "module",
+  "main": "config.js",
+  "scripts": {
+    "test": "vitest --run"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "fast-check": "^4.6.0",
+    "vitest": "^4.1.2"
+  }
+}
