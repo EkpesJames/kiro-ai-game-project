@@ -37,6 +37,9 @@ Flappy Kiro is a browser-based retro endless scroller game inspired by Flappy Bi
 - **Pipe Hitbox**: A rectangle matching the visible area of an individual pipe segment (top or bottom), used as that pipe's collision region.
 - **Invincibility Duration**: A brief window of time after a collision is detected during which further collisions are ignored, allowing the collision response animation to play out before the Game Over State is entered.
 - **INVINCIBILITY_DURATION**: A tunable constant defining the length of the Invincibility Duration in milliseconds.
+- **Paused State**: The state entered from the Playing State when the player presses Escape or P; all Game Loop updates are frozen and a "Paused" overlay is displayed until the player resumes.
+- **Particle System**: The component responsible for emitting, updating, and rendering short-lived particle effects attached to Ghosty's position during the Playing State.
+- **Screen Shake**: A brief camera-offset effect applied to the Canvas when a collision is detected, causing the viewport to oscillate for a short duration before settling.
 
 ---
 
@@ -52,9 +55,10 @@ Flappy Kiro is a browser-based retro endless scroller game inspired by Flappy Bi
 2. THE Game SHALL load and display the Canvas within 3 seconds on a standard broadband connection.
 3. WHEN the Game loads, THE Renderer SHALL display Ghosty in the Idle State at the center-left of the Canvas.
 4. WHEN the Game loads, THE Renderer SHALL display a "Press Space or Tap to Start" prompt on the Canvas.
-5. THE Game SHALL use `assets/ghosty.png` as the Ghosty sprite.
-6. THE Game SHALL use `assets/jump.wav` as the Flap sound effect.
-7. THE Game SHALL use `assets/game_over.wav` as the Game Over sound effect.
+5. WHEN the Game loads, THE Renderer SHALL display the current High Score retrieved from `localStorage` on the main menu screen so that the player can see their best score before starting.
+6. THE Game SHALL use `assets/ghosty.png` as the Ghosty sprite.
+7. THE Game SHALL use `assets/jump.wav` as the Flap sound effect.
+8. THE Game SHALL use `assets/game_over.wav` as the Game Over sound effect.
 
 ---
 
@@ -70,6 +74,9 @@ Flappy Kiro is a browser-based retro endless scroller game inspired by Flappy Bi
 4. WHEN a Flap action is triggered during the Idle State, THE Game SHALL transition to the Playing State.
 5. WHEN a Flap action is triggered during the Playing State, THE Physics Engine SHALL apply an upward velocity impulse to Ghosty.
 6. WHEN a Flap action is triggered during the Game Over State, THE Game SHALL reset and transition to the Idle State.
+7. WHEN the player presses the Escape key or the P key during the Playing State, THE Input Handler SHALL toggle the Paused State.
+8. WHEN the player presses the Escape key or the P key during the Paused State, THE Input Handler SHALL resume the Playing State.
+9. WHEN the player presses the Space key or taps the Canvas during the Game Over State, THE Game SHALL reset the Score to 0, clear all active Pipes, and transition to the Idle State.
 
 ---
 
@@ -135,9 +142,10 @@ Flappy Kiro is a browser-based retro endless scroller game inspired by Flappy Bi
 
 1. WHEN Ghosty's horizontal position passes the center of a Pipe pair, THE Score Tracker SHALL increment the Score by 1.
 2. THE Renderer SHALL display the current Score and High Score in a score bar at the bottom of the Canvas in the format "Score: X | High: X".
-3. WHEN the Game Over State is entered and the current Score exceeds the stored High Score, THE Score Tracker SHALL update the High Score.
-4. THE Score Tracker SHALL persist the High Score using browser `localStorage` so that it survives page reloads.
-5. WHEN the Game is reset, THE Score Tracker SHALL reset the current Score to 0 while preserving the High Score.
+3. WHEN the Score is incremented, THE Renderer SHALL display a floating "+1" text animation near the score bar that fades out over a duration of 600 milliseconds.
+4. WHEN the Game Over State is entered and the current Score exceeds the stored High Score, THE Score Tracker SHALL update the High Score.
+5. THE Score Tracker SHALL persist the High Score using browser `localStorage` under a fixed key so that it survives page reloads and browser restarts.
+6. WHEN the Game is reset, THE Score Tracker SHALL reset the current Score to 0 while preserving the High Score in `localStorage`.
 
 ---
 
@@ -150,25 +158,45 @@ Flappy Kiro is a browser-based retro endless scroller game inspired by Flappy Bi
 1. WHEN the Game transitions to the Game Over State, THE Audio Player SHALL play `assets/game_over.wav`.
 2. WHEN the Game transitions to the Game Over State, THE Renderer SHALL display a "Game Over" message and a "Press Space or Tap to Restart" prompt on the Canvas.
 3. WHEN the Game transitions to the Game Over State, THE Game SHALL stop all Pipe scrolling and Physics Engine updates.
-4. WHEN the player triggers a Flap action during the Game Over State, THE Game SHALL reset the Score to 0, clear all active Pipes, and transition to the Idle State.
+4. WHEN the player presses the Space key or taps the Canvas during the Game Over State, THE Game SHALL reset the Score to 0, clear all active Pipes, and transition to the Idle State.
+
+---
+
+### Requirement 11: Pause Functionality
+
+**User Story:** As a player, I want to pause the game at any time, so that I can take a break without losing my current run.
+
+#### Acceptance Criteria
+
+1. WHEN the player presses the Escape key or the P key during the Playing State, THE Game SHALL transition to the Paused State.
+2. WHILE in the Paused State, THE Game SHALL freeze all Physics Engine updates, Pipe scrolling, Particle System updates, and Score Tracker updates.
+3. WHILE in the Paused State, THE Renderer SHALL display a semi-transparent "Paused" overlay centered on the Canvas.
+4. WHEN the player presses the Escape key or the P key during the Paused State, THE Game SHALL resume the Playing State and restore all updates from the point of pause.
+5. WHEN the Game resumes from the Paused State, THE Game Loop SHALL reset the Delta Time reference to the current timestamp so that the elapsed pause duration does not cause a large physics step.
 
 ---
 
 ### Requirement 8: Audio Feedback
 
-**User Story:** As a player, I want sound effects for my actions, so that the game feels responsive and engaging.
+**User Story:** As a player, I want sound effects and optional background music, so that the game feels responsive and immersive.
 
 #### Acceptance Criteria
 
 1. WHEN a Flap action is triggered during the Playing State, THE Audio Player SHALL play `assets/jump.wav`.
 2. THE Audio Player SHALL support overlapping playback so that rapid Flap inputs do not suppress the jump sound.
-3. IF the browser blocks autoplay audio, THEN THE Audio Player SHALL defer sound playback until the first user interaction has occurred.
+3. WHEN the Score is incremented, THE Audio Player SHALL play a distinct scoring milestone sound effect.
+4. WHEN the Game transitions to the Game Over State, THE Audio Player SHALL play `assets/game_over.wav`.
+5. IF the browser blocks autoplay audio, THEN THE Audio Player SHALL defer all sound playback until the first user interaction has occurred.
+6. WHERE background music is enabled, THE Audio Player SHALL loop an ambient background music track continuously during the Playing State.
+7. WHEN the player toggles the music setting, THE Audio Player SHALL start or stop the background music track without affecting sound effect playback.
+8. WHILE in the Paused State, THE Audio Player SHALL pause the background music track if it is currently playing.
+9. WHEN the Game resumes from the Paused State, THE Audio Player SHALL resume the background music track from the position at which it was paused.
 
 ---
 
 ### Requirement 9: Visual Aesthetic
 
-**User Story:** As a player, I want the game to have a retro hand-drawn look, so that it feels charming and distinctive.
+**User Story:** As a player, I want the game to have a retro hand-drawn look with satisfying visual feedback, so that it feels charming and responsive.
 
 #### Acceptance Criteria
 
@@ -177,6 +205,8 @@ Flappy Kiro is a browser-based retro endless scroller game inspired by Flappy Bi
 3. THE Renderer SHALL draw all game elements (Pipes, background, UI text) using a sketchy/retro style consistent with the example UI screenshot.
 4. THE Renderer SHALL display the score bar at the bottom of the Canvas with a contrasting background strip.
 5. THE Game SHALL use a pixel-art or retro-style font for all on-screen text.
+6. WHEN the Collision Detector detects a collision, THE Renderer SHALL apply a Screen Shake effect to the Canvas for a duration of 400 milliseconds before the Game Over screen is displayed.
+7. WHILE in the Playing State, THE Particle System SHALL emit small particle effects from Ghosty's position on every Game Loop tick, with each particle fading out over a duration of 300 milliseconds.
 
 ---
 
